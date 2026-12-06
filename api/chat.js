@@ -100,7 +100,7 @@ const SETUP_REPLY = 'OS v6.2　私が責任を持ってお手伝いします。'
 
 // Google Gemini APIの有料ティア料金(USD / 100万トークン)。
 // Gemini 3.8 Flashは2027-01-01から料金が変わるため、回答時点の料金を保存する。
-// Gemma 4(Gateway経由)は料金を決めていないので null(費用は「—」と表示される)。
+// Gemma 4(Gateway経由)は、本人が調べた単価(入力 $0.14 / 出力 $0.40)を使う。業者の単価が変わったら、ここを直す。
 function getModelPricing(modelId, date = new Date()) {
   // 画面用の名前(gemini-3.8-flash-easy など)でも、実際のモデル名でも調べられる
   const option = MODEL_OPTIONS.find(model => model.id === modelId);
@@ -115,6 +115,10 @@ function getModelPricing(modelId, date = new Date()) {
     return date < changeDate
       ? { input: 0.75, output: 3.75 }
       : { input: 1.50, output: 7.50 };
+  }
+
+  if (apiModelId === 'google/gemma-4-31b-it') {
+    return { input: 0.14, output: 0.40 };
   }
 
   return null;
