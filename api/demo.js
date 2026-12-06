@@ -115,6 +115,7 @@ function safeEqual(a, b) {
 
 // ===== 画面用の整形 開始 =====
 // 画面に出す回答だけを整える。保存する履歴は変えない。
+// 回答の出だしの「モード名」とその理由、「情報①」のような番号も、ここで消す(どの形の回答でも)。
 // 次のどちらの形でもない回答(会話モードなど)は、見出しと項目名には触らない。
 //   A. 見出しが3つ以上ある形(●冷徹解剖…、【Step 0：…】…)
 //   B. 「・項目名：」だけの行が2つ以上ある形(最後に「まとめ」「結論」の見出しがあるか、
@@ -434,13 +435,100 @@ function tidyLabelBlocks(lines, names) {
   return result.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+// ----- 回答の出だしの「モード名」と、その理由を消す -----
+// モデルは、回答の一番最初に「会話モード」「検証モード」などと書くことがある。
+// 書き方は2通り: 「会話モード」だけの行 / 「会話モード：理由…」のように、同じ行に理由が続く形。
+// どちらも、回答の最初の行にあるときだけ消す(途中の文には触らない)。
+const MODE_NAME =
+  '(?:会話|分析|検証・非推論|検証|非推論)モード|' +
+  '(?:Conversation|Conversational|Analysis|Analytical|Verification|Non-inferential)\\s+Mode';
+const MODE_LINE_RE = new RegExp(
+  `^[\\s【\\[(（「『*#]*(?:${MODE_NAME})[\\s】\\])）」』*]*(?:([：:])\\s*(.*))?$`,
+  'i'
+);
+
+// モード名だけの行のあとに、「理由：…」で始まる段落が続く場合の、その段落の先頭
+const MODE_REASON_RE =
+  /^[\s・●*\-]*\**(?:このモードを選んだ|モードを選んだ|選んだ|判断した|判断の)?理由\**\s*[：:]/;
+
+function removeLeadingModeLabel(text) {
+  const lines = text.split('\n');
+  let first = 0;
+
+  while (first < lines.length && lines[first].trim() === '') {
+    first += 1;
+  }
+
+  if (first >= lines.length) {
+    return text;
+  }
+
+  const match = lines[first].match(MODE_LINE_RE);
+
+  if (!match) {
+    return text;
+  }
+
+  // 消す範囲の終わり(この行の次の位置)
+  let end = first + 1;
+
+  if (match[1]) {
+    // 「会話モード：理由…」の形。理由が次の行へ続く場合もあるので、次の空行までを消す
+    while (end < lines.length && lines[end].trim() !== '') {
+      end += 1;
+    }
+  } else {
+    // 「会話モード」だけの行。そのあとに「理由：…」で始まる段落があれば、それも消す
+    let next = end;
+
+    while (next < lines.length && lines[next].trim() === '') {
+      next += 1;
+    }
+
+    if (next < lines.length && MODE_REASON_RE.test(lines[next])) {
+      end = next;
+
+      while (end < lines.length && lines[end].trim() !== '') {
+        end += 1;
+      }
+    }
+  }
+
+  return lines.slice(end).join('\n').replace(/^\s*\n/, '').trimStart();
+}
+
+// 「情報① その出来事について」の「情報①」だけを消し、題材の部分は残す。
+// 「情報①」だけの行は、ここでは触らない(下の見出しの整形が扱う)。
+const INFO_NUMBER_RE =
+  /^(\s*(?:[●・]\s*)?(?:#{1,6}\s*)?\*{0,2})\s*情報\s*[①-⑳0-9０-９]+\s*[：:.．、]?\s*/;
+
+function removeInfoNumbers(text) {
+  return text
+    .split('\n')
+    .map(line => {
+      const match = line.match(INFO_NUMBER_RE);
+
+      if (!match) {
+        return line;
+      }
+
+      const rest = line.slice(match[0].length);
+
+      // 番号のあとに、題材などの中身があるときだけ消す(「情報①」だけの行は、そのまま)
+      return rest.replace(/\*/g, '').trim() ? match[1] + rest : line;
+    })
+    .join('\n');
+}
+
 function tidyAnswer(text, isJapanese) {
   if (typeof text !== 'string' || !text) {
     return text;
   }
 
   const names = isJapanese ? HEADINGS_JA : HEADINGS_EN;
-  const lines = removeCaseNumbers(text).split('\n');
+  const lines = removeInfoNumbers(
+    removeLeadingModeLabel(removeCaseNumbers(text))
+  ).split('\n');
   const headings = [];
 
   lines.forEach((line, index) => {
