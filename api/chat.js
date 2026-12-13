@@ -46,7 +46,7 @@ const MODEL_OPTIONS = [
   {
     id: 'google/gemma-4-31b-it',
     apiModelId: 'google/gemma-4-31b-it',
-    label: 'Gemma 4 31B ('parasail', 'friendli')',
+    label: 'Gemma 4 31B (parasail)',
     provider: 'gateway',
     mode: 'gemma',
     thinkingLevels: []
