@@ -60,7 +60,7 @@ const DEFAULT_THINKING_LEVEL = 'LOW';
 const GATEWAY_URL = 'https://ai-gateway.vercel.sh/v1/chat/completions';
 
 // Gateway 経由のモデルを動かす業者の固定。ここに書いた業者にだけ送る。
-const GATEWAY_PROVIDERS_ONLY = ['friendli'];
+const GATEWAY_PROVIDERS_ONLY = ['parasail','friendli'];
 
 // Gateway 経由のモデルに許す出力の長さ(思考トークンも含まれる場合がある)
 const GATEWAY_MAX_TOKENS = 16384;
