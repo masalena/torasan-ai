@@ -37,8 +37,8 @@ const MODEL_OPTIONS = [
   },
   {
     id: 'gemini-3.1-flash-lite',
-    apiModelId: 'gemini-3.1-flash-lite',
-    label: 'Gemini 3.1 Flash-Lite',
+    apiModelId: 'gemini-helium',
+    label: 'Gemini Helium',
     provider: 'gemini',
     mode: null,
     thinkingLevels: ['MINIMAL', 'LOW', 'MEDIUM', 'HIGH']
